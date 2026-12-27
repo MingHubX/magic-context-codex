@@ -1,14 +1,50 @@
 # Magic Context for Codex
 
-[中文安装与使用指南](packages/codex-plugin/README.md) · [Adapter source](packages/codex-plugin/) · [Upstream](https://github.com/cortexkit/magic-context)
+**让 Codex 在新对话里也能找回项目约定。** 你可以把数据库选型、测试命令、命名规范等信息保存在本机。下次从同一目录打开 Codex，提问时就能自动带上相关记录。
 
-This community fork adds local project memory to Codex desktop and CLI. Six MCP tools let you save, search, inspect and delete records. A prompt hook recalls relevant records across sessions. Saving assistant excerpts is opt-in per working directory. Native Codex compaction stays enabled.
+适用于 **Codex 桌面端和 CLI**，支持 macOS 与 Linux。保留 Codex 原生记忆和上下文压缩，无需为适配器额外配置模型或 API 密钥。
 
-## Install the Codex adapter
+[下载安装包](https://github.com/MingHubX/magic-context-codex/releases/tag/codex-v0.1.0) · [快速安装](#快速安装) · [使用教程](#使用教程) · [常见问题](#常见问题) · [适配器源码](packages/codex-plugin/)
 
-Use macOS or Linux with Node.js 24.12+ and Python 3.11+. Review the [installer](packages/codex-plugin/setup.py) before running it.
+## 主要功能
 
-The [Codex release](https://github.com/MingHubX/magic-context-codex/releases/tag/codex-v0.1.0) includes a standalone npm tarball and SHA-256 checksum. To install that archive, download both files into an empty directory and run:
+| 功能 | 适合用来做什么 | 如何启用 |
+| --- | --- | --- |
+| 跨会话记忆 | 保存“测试环境使用 SQLite”这样的长期约定，在新对话中查找、修改或删除 | 安装后直接使用 |
+| 自动召回 | 提问时，按中英文关键词选取最多 5 条记录供 Codex 参考 | 审核并信任 `UserPromptSubmit` |
+| 回答摘录 | 回看最近的排查结论、解决步骤和命令 | 信任 `Stop`，并在当前项目开启记录，默认关闭 |
+| 分目录存储 | 让不同项目各自保留一套记忆 | 按会话工作目录自动区分 |
+
+例如，你在两个项目中分别用 `pnpm test` 和 `pytest` 跑测试。如果从各自的项目目录打开 Codex，就可以分别保存测试命令。**如果两个项目都从同一个父目录打开，它们会共用该目录的记忆。**
+
+## 快速安装
+
+### 1. 检查环境
+
+先安装 Codex，再在终端中检查以下命令。需要 **Node.js 24.12 或更高版本**、**Python 3.11 或更高版本**，以及随 Node.js 提供的 npm。
+
+```sh
+node --version
+python3 --version
+npm --version
+```
+
+### 2. 安装并注册到 Codex
+
+安装包只在 GitHub Releases 发布。请复制完整的下载地址，npm 在这里用来安装 GitHub 上的压缩包。
+
+```sh
+npm install -g https://github.com/MingHubX/magic-context-codex/releases/download/codex-v0.1.0/magic-context-codex-0.1.0.tgz
+magic-context-codex install
+magic-context-codex status
+```
+
+第一条命令安装命令行程序。第二条命令备份已有的 Codex 配置，注册名为 `magic_context` 的本地 MCP 服务和两个 Hook。第三条命令检查配置，看到 `"managed": true` 和 `"enabled": true` 表示已注册并启用服务。
+
+<details>
+<summary>备选方式：先校验安装包，或从源码安装</summary>
+
+**校验安装包。** 从 [v0.1.0 发布页](https://github.com/MingHubX/magic-context-codex/releases/tag/codex-v0.1.0) 下载 `magic-context-codex-0.1.0.tgz` 和 `SHA256SUMS`，放在同一目录。在该目录执行以下命令，确认校验结果为 `OK` 后再安装。
 
 ```sh
 shasum -a 256 -c SHA256SUMS
@@ -16,445 +52,123 @@ npm install -g ./magic-context-codex-0.1.0.tgz
 magic-context-codex install
 ```
 
-To install from source:
+**从源码安装。** 需要 Git。此方式直接运行 Python 安装器，无需全局安装 npm 包。
 
 ```sh
 git clone --branch codex https://github.com/MingHubX/magic-context-codex.git
 cd magic-context-codex
 python3 packages/codex-plugin/setup.py install
+python3 packages/codex-plugin/setup.py status
 ```
-
-Restart Codex, review the **UserPromptSubmit** hook under **Settings → Hooks** or `/hooks`, then ask Codex to run `ctx_status`. For optional assistant excerpts, also review **Stop** and enable `ctx_history` in that project. SQLite records are local and unencrypted. Recalled text enters the model context.
-
-Uninstall with `python3 packages/codex-plugin/setup.py uninstall`. The installer retains backups and data. See the [guide](packages/codex-plugin/README.md) for tests, limits and data cleanup.
-
-This adapter is based on upstream v0.49.162 under the [MIT license](LICENSE). The original README below describes other clients. Its npm installer, badges and release links refer to upstream.
-
----
-
-**English** · [简体中文](docs/i18n/README.zh-CN.md) · [繁體中文](docs/i18n/README.zh-TW.md) · [한국어](docs/i18n/README.ko.md) · [Deutsch](docs/i18n/README.de.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Italiano](docs/i18n/README.it.md) · [Dansk](docs/i18n/README.da.md) · [日本語](docs/i18n/README.ja.md) · [Polski](docs/i18n/README.pl.md) · [Русский](docs/i18n/README.ru.md) · [Bosanski](docs/i18n/README.bs.md) · [العربية](docs/i18n/README.ar.md) · [فارسی](docs/i18n/README.fa.md) · [Norsk](docs/i18n/README.nb.md) · [Português (Brasil)](docs/i18n/README.pt-BR.md) · [ไทย](docs/i18n/README.th.md) · [Türkçe](docs/i18n/README.tr.md) · [Українська](docs/i18n/README.uk.md) · [বাংলা](docs/i18n/README.bn.md) · [Ελληνικά](docs/i18n/README.el.md) · [Tiếng Việt](docs/i18n/README.vi.md)
-
-<h1 align="center">Magic Context</h1>
-
-<p align="center">
-  <strong>Unbounded context. Memory that manages itself. One session, for life.</strong><br>
-  The hippocampus for coding agents, part of CortexKit.
-</p>
-
-<p align="center">
-  <a href="https://www.npmjs.com/package/@cortexkit/magic-context"><img src="https://img.shields.io/npm/v/@cortexkit/magic-context?label=cli&color=orange&style=flat-square" alt="npm @cortexkit/magic-context"></a>
-  <a href="https://www.npmjs.com/package/@cortexkit/opencode-magic-context"><img src="https://img.shields.io/npm/v/@cortexkit/opencode-magic-context?label=opencode&color=blue&style=flat-square" alt="npm @cortexkit/opencode-magic-context"></a>
-  <a href="https://www.npmjs.com/package/@cortexkit/pi-magic-context"><img src="https://img.shields.io/npm/v/@cortexkit/pi-magic-context?label=pi&color=purple&style=flat-square" alt="npm @cortexkit/pi-magic-context"></a>
-  <a href="https://discord.gg/DSa65w8wuf"><img src="https://img.shields.io/discord/1488852091056295957?style=flat-square&logo=discord&logoColor=white&label=Discord&color=5865F2" alt="Discord"></a>
-  <a href="https://github.com/cortexkit/magic-context/stargazers"><img src="https://img.shields.io/github/stars/cortexkit/magic-context?style=flat-square&color=yellow" alt="stars"></a>
-  <a href="https://github.com/cortexkit/magic-context/blob/master/LICENSE"><img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="MIT License"></a>
-</p>
-
-<p align="center">
-  <em>You don't hire a developer for one task and fire them when they ship.<br>Stop doing it to your agent.</em>
-</p>
-
-<p align="center">
-  <a href="#what-is-magic-context">What is Magic Context?</a> ·
-  <a href="#quick-start">Quick Start</a> ·
-  <a href="#part-of-cortexkit">CortexKit</a> ·
-  <a href="#-context-management">Context</a> ·
-  <a href="#-capture">Capture</a> ·
-  <a href="#-consolidate">Consolidate</a> ·
-  <a href="#-recall">Recall</a> ·
-  <a href="https://docs.cortexkit.io/magic-context">Docs</a> ·
-  <a href="./CONFIGURATION.md">Configuration</a> ·
-  <a href="https://github.com/cortexkit/magic-context/releases?q=dashboard&expanded=true">Dashboard</a> ·
-  <a href="https://discord.gg/DSa65w8wuf">💬 Discord</a>
-</p>
-
----
-
-## What is Magic Context?
-
-You don't hire a developer to fix one bug and fire them the moment it ships. You keep the good ones. They learn the codebase, remember why decisions were made, and get sharper every week.
-
-Coding agents work the opposite way. Every task is a fresh hire with no memory of your project, and at the end of each session you fire them and start from zero. Mid-task they even hit "compaction" pauses that break the flow and quietly drop what they knew. It is anterograde amnesia, the same thing that happens when the hippocampus is damaged.
-
-Magic Context gives them one. It is the **hippocampus** for coding agents, the part of the brain that forms memories, consolidates them, and recalls them, entirely in the background. One session stops being a disposable contractor and becomes a long-term teammate who was there for the whole project:
-
-- **Capture.** As the historian compresses your history, it lifts the durable knowledge (decisions, constraints, conventions) into project memory. You get a memory system for free, from work you are already doing.
-- **Consolidate.** Overnight, dreamer agents do what sleep does for you: verify memories against the codebase, curate duplicates and stale entries, and promote what recurs.
-- **Recall.** The right memories surface automatically every turn, and the agent can search across memories, past conversations, and git history on demand. Across sessions, and across OpenCode, Pi, and OMP.
-
-Two promises: your agent **never stops to manage its context** (no compaction pauses, no broken flow) and it **never forgets**.
-
-Run one session per project and keep it going for weeks, months, or years. It remembers everything you've built together.
-
----
-
-## Quick start
-
-**Codex desktop and CLI in this fork** — See the [local MCP and hooks adapter](packages/codex-plugin/README.md) (Chinese). It keeps native compaction enabled and uses a separate installer.
-
-```bash
-npx @cortexkit/magic-context@latest setup
-```
-
-Auto-detects which harnesses you have installed (OpenCode, Pi, OMP, or any combination) and configures each one: it registers the plugin, turns off the host's built-in compaction, helps you pick models for the historian and dreamer, and resolves conflicts with other context-management plugins. Restart the harness afterwards to load Magic Context. Target a specific harness with `--harness opencode`, `--harness pi`, or `--harness omp`.
-
-Run `npx @cortexkit/magic-context@latest --help` to list the CLI commands. Add `--help` or `-h` to any command or subcommand to see its options without running it. Unknown or mistyped options stop the command before it does any work.
-
-> **Why disable built-in compaction?** Magic Context manages context itself. The host's compaction would interfere with its cache-aware deferred operations and double-compress.
-
-### Manual setup (OpenCode)
-
-If you cannot run the wizard, add this to `opencode.jsonc`:
-
-```jsonc
-{
-  "plugin": ["@cortexkit/opencode-magic-context@latest"],
-  "compaction": { "auto": false, "prune": false }
-}
-```
-
-> **Plugin updates:** A bare plugin entry is pinned to the downloaded exact version before restart so OpenCode does not remove the active package mid-session. Magic Context records the exact spec written by its updater and advances that updater-owned pin on later checks. Any other exact spec is treated as pinned by you and is not changed. Because provenance is keyed to the exact spec string, manually changing the entry to the same spec the updater last wrote is indistinguishable from the updater's pin and will be advanced. To opt out, set `auto_update: false` or pin any other exact version. To deliberately stay unpinned, write `@latest` explicitly (OpenCode may remove an unpinned active package mid-session).
-
-Then create `magic-context.jsonc` with the OpenCode historian setting:
-
-```jsonc
-{
-  "$schema": "https://raw.githubusercontent.com/cortexkit/magic-context/master/assets/magic-context.schema.json",
-  "historian": {
-    "opencode": { "model": "provider/model-id" }
-  }
-}
-```
-
-- **Required:** `historian.opencode.model` must be a real `provider/model-id`. Without it, the plugin loads but historian runs fail, older history is not summarized, and repeated failures show a `Magic Context — history comparting needs attention` notice.
-- **Optional:** the `dreamer` model/disable block. Omit it to leave periodic memory consolidation off.
-- **Optional:** `embedding`. Omit it to use the local `Xenova/all-MiniLM-L6-v2`; turning embeddings off removes semantic/embedding-backed search, but keyword search and context management continue.
-
-### Flat model-config migration (before/after)
-
-Existing flat model settings migrate automatically on the first config read. The
-flat form below is shown only as a migration **before** example; write the
-per-harness **after** form for all new configuration.
-
-**Before (flat shape — migration only):**
-
-```jsonc
-{
-  "historian": {
-    "model": "provider/model-id",
-    "thinking_level": "medium"
-  }
-}
-```
-
-**After (per-harness shape):**
-
-```jsonc
-{
-  "historian": {
-    "opencode": { "model": "provider/model-id" },
-    "pi": {
-      "model": "provider/model-id",
-      "thinking_level": "medium"
-    },
-    "omp": {
-      "model": "opencode/provider-model-id",
-      "thinking_level": "auto"
-    }
-  }
-}
-```
-
-OMP uses Pi-native `thinking_level` qualifiers. If `historian.omp` or `dreamer.omp` is absent, OMP falls back to the matching `pi` block, so existing Pi-compatible configurations need no migration. An explicit OMP block is authoritative even when it omits a model.
-
-User-level config is `~/.config/cortexkit/magic-context.jsonc` on macOS/Linux and `%USERPROFILE%\.config\cortexkit\magic-context.jsonc` on Windows (or `$XDG_CONFIG_HOME/cortexkit/magic-context.jsonc` when set). OpenCode Desktop users can use the dashboard's config editor or hand-edit that file; Desktop does not include the CLI setup wizard.
-
-**Pi:** `npx @cortexkit/magic-context@latest setup --harness pi` (requires Pi `>= 0.74.0`). The Pi extension shares the same database as OpenCode; project memories and embeddings pool across both.
-
-**Oh My Pi (OMP):** `npx @cortexkit/magic-context@latest setup --harness omp` (requires OMP `>= 17.1.7`). Setup installs the Pi-compatible extension through `omp plugin`, disables OMP native compaction and automatic memory, and honors OMP profiles, `PI_CODING_AGENT_DIR`, and initialized XDG layouts.
-
-**Troubleshooting:** `npx @cortexkit/magic-context@latest doctor` auto-detects your harnesses, checks host-specific conflicts, verifies plugin registration and database integrity, and fixes what it can. Add `--issue` to file a ready-to-submit bug report.
-
-Works the same on a brand-new or a long-running project: install, restart the harness, and Magic Context captures context from that point forward. It does not backfill OpenCode, Pi, or OMP sessions from before it was installed.
-
-<details>
-<summary><strong>Compatibility with other context-management plugins</strong></summary>
-
-<br>
-
-Magic Context owns context management end to end, so it **disables itself** if another plugin is already doing that job. Running two context managers at once would double-compress your history and thrash the prompt cache. On startup it checks for the following; setup and `doctor` help you resolve each, and until they're resolved Magic Context stays off (fail-safe) and tells you why:
-
-- **OpenCode built-in compaction** (`compaction.auto` / `compaction.prune`) — Magic Context replaces it. Setup turns it off.
-- **OMP native compaction** (`compaction.enabled`) — Magic Context replaces it. OMP setup turns it off transactionally.
-- **OMP automatic memory** (`memory.backend`) — a second memory injector duplicates recall and retention. OMP setup sets it to `off`; existing data is not deleted.
-- **DCP** (`opencode-dcp`) — a separate context-pruning plugin. The two cannot run together; remove it from your `plugin` list.
-- **oh-my-opencode (OMO)** — setup offers to disable the three hooks that overlap:
-  - `preemptive-compaction` — triggers compaction that conflicts with the historian.
-  - `context-window-monitor` — injects usage warnings that overlap with Magic Context's nudges.
-  - `anthropic-context-window-limit-recovery` — triggers emergency compaction that bypasses the historian.
-
-Run `npx @cortexkit/magic-context@latest doctor` any time to re-check and auto-fix.
 
 </details>
 
----
+### 3. 开启自动召回
 
-## Part of CortexKit
+重启 Codex，在桌面端选择 **Settings → Hooks** 或输入框附近的 **Review hooks**。如果没有这个入口，可以在使用同一份配置的 Codex CLI 中输入 `/hooks`。
 
-A brain isn't one organ. Neither is a capable coding agent.
+检查命令是否指向本机的 `magic-context/releases/…/packages/codex-plugin/main.mjs hook`，再按需信任以下两项。
 
-**CortexKit** is a family of plugins, each modeled on a different region of the brain. Install one and your agent gets sharper. Install all three and it has a brain.
+- **UserPromptSubmit** 在你提交问题时查找相关记忆。只想自动召回手动保存的约定，启用这一项即可。
+- **Stop** 在一轮回答结束后检查当前项目的记录开关。即使信任了它，也需要单独开启回答摘录。
 
-| Plugin | Region | What it does |
-|---|---|---|
-| **Magic Context** *(you are here)* | Hippocampus & medial temporal lobe | Self-managing context and long-term memory. Keeps sessions running with no compaction pauses while it forms, consolidates, and recalls project knowledge across them. |
-| **[AFT](https://github.com/cortexkit/aft)** | Sensorimotor cortex | Perceives code structure and acts on it precisely. A proper IDE and OS for your agent. |
-| **Alfonso** *(coming soon)* | Prefrontal cortex | Executive control. Plans, decomposes work, chooses agents and models, and decides when to ask, verify, and commit. |
+安装器不会代你授予信任。命令变更后，Codex 可能要求重新审核。详见 [Codex Hooks 官方文档](https://learn.chatgpt.com/docs/hooks)。
 
-Magic Context is **1 of the 3 plugins you'll ever need.** It remembers; AFT perceives and acts; Alfonso decides. They share one CortexKit store, so memory pools across harnesses and tools.
+## 使用教程
 
----
+下面的引用文字可以直接发给 Codex。建议先选一个测试项目，完成一次“保存 → 新对话召回 → 查验 → 删除”。
 
-## ⚡ Context management
+### 第一步：确认当前项目
 
-*An unbounded session that manages itself.* The context window fills up as you work, and the usual fix, compaction, stops the agent cold to re-read everything. Magic Context handles it continuously in the background, so the session just keeps going.
+> 请调用 magic_context 的 ctx_status，显示当前工作目录、记忆数量和回答摘录开关。
 
-- **Historian compartmentalization**: a background historian compresses old raw history into **tiered compartments**, chronological summaries that stand in for older messages. Each carries an importance score, so the live window stays small without losing the thread. Summarizing doesn't need your primary's coding muscle, so you can run the historian on a cheap or even fully local model while your main agent stays top-tier.
-- **Decay rendering**: compartments render at the right fidelity for the moment, by a deterministic, no-LLM rule that self-tunes to the model's context window. Old history fades gracefully instead of dropping off a cliff, and because it is deterministic, the same history always renders the same way.
-- **The agent hints what to drop, or it doesn't**: with agent-driven reduction on, the agent calls `ctx_reduce` to mark stale tool outputs or long messages for removal. Drops are **queued and cache-aware**, applied only at cache-safe moments so reduction never thrashes the cache. Switch it off and the agent stays out of context management entirely: stale output is shed automatically by age, with optional caveman compression of the oldest text.
-- **Cache-stable layout**: all of this is structured so background work never invalidates the cached prefix of your prompt. Your cache survives the whole session.
+首次使用时，返回值可能如下。
 
-The result: one session runs for months, with no compaction pauses and low cost on cache-priced providers. You can watch it happen in OpenCode's TUI, where a live sidebar shows the context breakdown by source, historian status, and memory counts, updating after every message.
-
-> *Optional (off by default):* **caveman text compression** progressively compresses the oldest user and assistant text by a deterministic age-tiered rule, for sessions that run with agent-driven reduction off.
-
----
-
-## 🧠 Capture
-
-*Memory, for free.* To compress your history, the historian has to read all of it. So in the same pass it lifts out the knowledge worth keeping forever, decisions, constraints, conventions, config values, and promotes it into **project memory**, categorized and carried into every future session. Your memory builds itself from the work you are already doing.
-
-The agent can also record memories explicitly, though most are captured automatically for it:
-
-- **`ctx_memory`**: write or delete cross-session knowledge directly, in a small category taxonomy (`PROJECT_RULES`, `ARCHITECTURE`, `CONSTRAINTS`, `CONFIG_VALUES`, `NAMING`).
-
-```
-ctx_memory(action="write", category="ARCHITECTURE", content="Event sourcing for orders.")
-```
-
-> **Temporal awareness** *(on by default)* gives the agent a sense of time, with gap markers like `+2h 15m` between messages and dated compartments, so it can reason about how long ago something happened. Set `temporal_awareness: false` to turn it off.
-
----
-
-## 🌙 Consolidate
-
-*What sleep does for memory.* An optional **dreamer** agent runs overnight to keep memory quality high, spinning up ephemeral child sessions for each task:
-
-- **Map memories**: map each memory to the project files that back it (or mark it file-independent), so verify knows what to re-check. Mostly a one-time backfill.
-- **Verify**: incrementally check memories against the current codebase (paths, configs, patterns) and fix/remove stale facts.
-- **Verify broad**: re-verify the entire file-mapped pool against code, ignoring the change gate, to catch drift the incremental pass can't see.
-- **Curate**: scan the whole memory pool to merge duplicates, tighten wording, and archive low-value or redundant entries.
-- **Classify**: score each memory's importance, scope, and safe shareability without disturbing the live prompt cache.
-- **Retrospective**: learn from moments you had to correct or re-explain, and record the durable lesson.
-- **Maintain docs**: keep `ARCHITECTURE.md` and `STRUCTURE.md` current from codebase changes.
-- **User memories**: promote recurring observations about how you work (communication style, review focus, working patterns) into a `<user-profile>` that travels with every session.
-- **Promote primers**: promote recurring standing questions the historian noticed into durable primers.
-- **Refresh primers**: re-investigate stale primers against current code and refresh their answers.
-- **Smart notes**: evaluate deferred notes whose `surface_condition` has come true and surface the ready ones.
-
-Because it runs during idle time, the dreamer pairs well with local models, even slow ones. Nobody is waiting. Trigger a run any time with `/ctx-dream`.
-
----
-
-## 🔎 Recall
-
-*The right memory at the right moment.* Every turn, active project memories and the compacted session history are injected automatically and cache-stably. On demand, the agent reaches for:
-
-- **`ctx_search`**: one query across project **memories**, raw **conversation** history, indexed **git commits**, parked **notes**, and promoted **primers**. Semantic embeddings with full-text fallback.
-
-  ```
-  ctx_search(query="why did we pick event sourcing for orders")
-  ```
-
-- **`ctx_expand`**: pull a compressed history range back to the original `U:`/`A:` transcript when the agent needs the exact details.
-- **`ctx_note`**: a scratchpad for deferred intentions. Notes resurface at natural boundaries (after commits, after historian runs, when todos finish). **Smart notes** carry an open-ended condition the dreamer watches for.
-
-Recall works **across sessions** (a new session inherits everything) and **across harnesses** (write a memory in OpenCode, retrieve it in Pi or OMP).
-
-> **Auto search hints** *(on by default)* run a background `ctx_search` each turn and whisper a "vague recall" when something relevant exists — like almost remembering a note you took. It appends only compact fragments, never full content; set `memory.auto_search.enabled: false` to turn it off. It also searches past conversation with `memory.enabled: false`, so turning memory off does not turn it off. **Git commit indexing** *(opt-in)* makes your project history semantically searchable as an additional `ctx_search` source — enable with `memory.git_commit_indexing.enabled: true`.
-
-### Agent tools at a glance
-
-| Tool | Section | What it does |
-|------|-------|-------------|
-| `ctx_reduce` | Context | Queue stale tagged content for removal, cache-aware |
-| `ctx_memory` | Capture | Write or delete durable cross-session memories |
-| `ctx_search` | Recall | Search memories, conversation history, git commits, notes, and primers |
-| `ctx_expand` | Recall | Decompress a history range back to the transcript |
-| `ctx_note` | Recall | Deferred intentions and dreamer-evaluated smart notes |
-
----
-
-## Commands
-
-| Command | Description |
-|---------|-------------|
-| `/ctx-status` | Debug view: tags, pending drops, cache TTL, nudge state, historian progress, compartment coverage, history budget |
-| `/ctx-flush` | Force all queued operations immediately, bypassing cache TTL |
-| `/ctx-recomp` | Rebuild compartments from raw history (accepts a `start-end` range). Use when stored state seems wrong |
-| `/ctx-wrapup [messages_to_keep]` | Compact older live history while keeping the newest N messages raw; queued compaction materializes on the next model message |
-| `/ctx-dream` | Run dreamer maintenance on demand: maintain memory, docs, smart notes, and user-profile review |
-| `/ctx-embed` | Embedding status, or start/pause history compartment embedding (`start` \| `pause`) |
-
----
-
-## Desktop app
-
-A companion desktop app for browsing and managing Magic Context state outside the terminal.
-
-<p align="center">
-  <a href="https://github.com/cortexkit/magic-context/releases?q=dashboard&expanded=true"><strong>⬇️ Download for macOS · Windows · Linux</strong></a>
-</p>
-
-- **Memory browser**: search, filter, and edit project memories by category and project.
-- **Session history**: browse compartments and notes for any session with timeline navigation.
-- **Cache diagnostics**: real-time cache hit/miss timeline and bust-cause detection.
-- **Dreamer management**: view dream-run history, trigger runs, inspect task results.
-- **Configuration editor**: form-based editing for every setting, including model fallback chains.
-- **Log viewer**: live-tailing logs with search.
-
-It reads directly from Magic Context's SQLite database. No extra server, no API. Auto-updates built in.
-
----
-
-## Configuration
-
-Settings live in `magic-context.jsonc`. Most settings have sensible defaults, but the active harness's historian model (`historian.opencode.model`, `historian.pi.model`, or `historian.omp.model`) is required for history compacting; project config merges on top of user-wide settings. For the full reference — cache TTL tuning, per-model execute thresholds, historian and dreamer model selection, embedding providers, memory settings, and prompt-surface presets (`full`/`light`) — see **[CONFIGURATION.md](./CONFIGURATION.md)** or the **[configuration reference on docs.cortexkit.io](https://docs.cortexkit.io/magic-context/reference/configuration/)**.
-
-> **Note on per-model settings:** `prompt_surface.models` always routes the injected guidance block. OpenCode 1.x, Pi, and OMP register tool descriptions once per process (they follow `prompt_surface.default`). OpenCode 2 rewrites the five `ctx_*` descriptions per request from the draft model.
-
-**Config locations** (one shared CortexKit location, project overrides user):
-1. `<project-root>/.cortexkit/magic-context.jsonc`
-2. `~/.config/cortexkit/magic-context.jsonc`
-
-Upgrading from an earlier version? Your existing config is moved here automatically on first run (a `.MOVED_READPLEASE` breadcrumb is left at the old path).
-
-### Work and personal repository model profiles
-
-If your personal repositories use one hidden-agent model set and work repositories use another, define the profiles in user config and let each work repository select its name:
-
-```jsonc
-// ~/.config/cortexkit/magic-context.jsonc
+```json
 {
-  "profile": "personal",
-  "profiles": {
-    "personal": { "historian": { "opencode": { "model": "anthropic/claude-sonnet-4-6" } } },
-    "work": { "historian": { "opencode": { "model": "openai/gpt-5.2-codex" } } }
-  }
+  "project": "/home/demo/shop",
+  "history": false,
+  "memories": 0,
+  "excerpts": 0
 }
-
-// <work-repo>/.cortexkit/magic-context.jsonc
-{ "profile": "work" }
 ```
 
-This is the work-repositories-versus-personal-repositories setup requested by kagbodji. Profiles overlay only hidden-agent model selection, preserve base settings that they do not mention, and are defined only in user config. A project can select a known user profile but cannot supply its contents. See [CONFIGURATION.md](./CONFIGURATION.md#per-repository-model-profiles) for the full OpenCode/Pi/OMP example, fallback behavior, and trust boundary.
+先核对 `project` 是否是你打开的目录。`memories` 和 `excerpts` 分别是手动记忆和回答摘录的数量。**`history: false` 仅表示回答摘录关闭，手动记忆和自动召回仍可使用。**
 
----
+### 第二步：保存一条项目约定
 
-## Storage
+> 请用 ctx_memory 保存这条项目约定“订单模块的集成测试使用 SQLite，测试数据集代号是蓝杉 73”。请告诉我返回的记录 ID。
 
-All durable state lives in a local SQLite database under the shared CortexKit store (`~/.local/share/cortexkit/magic-context/context.db`, XDG-equivalent on Windows; legacy OpenCode-folder databases are migrated forward on first boot). Set `MAGIC_CONTEXT_STORAGE_DIR` to an absolute, complete Magic Context storage directory when a host isolates `XDG_DATA_HOME`; the explicit path takes precedence over the XDG-derived path. Every process sharing the store must receive the same explicit value. Hosts propagate this variable when explicitly configured but Magic Context never originates it from its own default resolution. The override moves the harness-side database only; the per-user `subc` daemon state remains in its own shared location. Mixed-version processes continue to block migrations on a shared directory until all processes are updated. If the database can't be opened, Magic Context disables itself and notifies you. Memories are keyed to a **stable project identity** derived from the repo, so they follow a project across worktrees, clones, and forks rather than being tied to a directory path.
+记下返回的 ID，后面可以用它查看全文、修改或删除这条记录。
 
-Magic Context also writes to a few other locations:
+### 第三步：在新对话里验证自动召回
 
-| Path | What | Persistence |
-|---|---|---|
-| `~/.local/share/cortexkit/magic-context/context.db` | SQLite database — tags, compartments, memories, all durable state (XDG-equivalent on Windows) | **Must persist.** Losing it loses your memory/history. |
-| `~/.local/share/cortexkit/magic-context/models/` | Local embedding model cache (~90 MB `Xenova/all-MiniLM-L6-v2` ONNX), downloaded on first use when local embeddings are enabled | Should persist, else re-downloaded each run. Not used when `embedding.provider` is `"off"` or an `openai_compatible`/`ollama` embedding backend is configured. (`memory.enabled: false` does not avoid it: session history is still embedded.) |
-| `$MAGIC_CONTEXT_LOG_PATH` (default: `${TMPDIR}/opencode/magic-context/magic-context.log`, `pi/` for Pi) | Diagnostic log. Set `MAGIC_CONTEXT_LOG_PATH` to redirect it (e.g. to a persistent path in a container). | Disposable. |
+在**同一个工作目录**新建对话，不要粘贴上一轮的答案。直接问：
 
-**Sandboxed / ephemeral environments (Docker, CI, disposable containers):** mount the `~/.local/share/cortexkit/magic-context/` directory on a persistent volume so the database and model cache survive between runs. If only the model cache is ephemeral, the model is simply re-downloaded; if the database is ephemeral, memory and history don't accumulate. To avoid the ~90 MB model download entirely, set `embedding.provider: "off"` or point `embedding` at a remote `openai_compatible`/`ollama` backend.
+> 订单模块的集成测试使用什么数据库？测试数据集的代号是什么？请只根据本轮附带的项目记录回答，不调用工具，不读取文件。没有记录就说不知道。
 
----
+预期能看到 **SQLite** 和 **蓝杉 73**。Codex 的原生记忆也可能影响回答。如果想核实适配器里到底存了什么，可以继续问：
 
-## Star History
+> 请调用 ctx_search 搜索“订单模块”，再用 ctx_expand 展开匹配的记录，显示 ID 和原文。
 
-<a href="https://www.star-history.com/?repos=cortexkit%2Fmagic-context&type=date&legend=bottom-right">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=cortexkit/magic-context&type=date&theme=dark&legend=bottom-right&sealed_token=8tgpBwlCfG4Vl1P1ink58E2ocwGiJZ7EfwQLdovNyFh8gqF6In4EhvfaIx8p_C6KztsJtU389KpouCB0HKrjDqN06WULjeHrc1uGhnHHpqDJHv_eAa2zWA" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=cortexkit/magic-context&type=date&legend=bottom-right&sealed_token=8tgpBwlCfG4Vl1P1ink58E2ocwGiJZ7EfwQLdovNyFh8gqF6In4EhvfaIx8p_C6KztsJtU389KpouCB0HKrjDqN06WULjeHrc1uGhnHHpqDJHv_eAa2zWA" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=cortexkit/magic-context&type=date&legend=bottom-right&sealed_token=8tgpBwlCfG4Vl1P1ink58E2ocwGiJZ7EfwQLdovNyFh8gqF6In4EhvfaIx8p_C6KztsJtU389KpouCB0HKrjDqN06WULjeHrc1uGhnHHpqDJHv_eAa2zWA" />
- </picture>
-</a>
+如果手动搜索能找到记录，新对话却没有自动带上，先检查 `UserPromptSubmit` 是否已获得信任。
 
----
+### 第四步：修改或删除记忆
 
-## Development
+下面假设返回的 ID 是 `7`，使用时请换成你自己的记录 ID。修改会完整替换原记录，记得写上需要保留的内容。
 
-**Requirements:** [Bun](https://bun.sh) ≥ 1.4.0
+> 请用 ctx_memory 更新 ID 为 7 的记录，完整内容改为“订单模块的集成测试使用 PostgreSQL，测试数据集代号是蓝杉 73”。
 
-Bun 1.3.x has module-evaluation and resolver error-shape differences that can turn unrelated contributor changes into noisy parallel-test and build failures (issues [#445](https://github.com/cortexkit/magic-context/issues/445) and [#446](https://github.com/cortexkit/magic-context/issues/446)). Repository gates run a version preflight so unsupported Bun releases fail with the required version instead of unrelated test errors.
+测试结束后，可以删除这条记录。
+
+> 请用 ctx_forget 删除 ID 为 7 的测试记录，然后用 ctx_search 搜索“蓝杉 73”，确认是否还存在其他相关记录。
+
+### 可选：自动保存回答摘录
+
+例如，排查一个反复出现的构建错误时，可以暂时开启记录，等问题解决后再关闭。请先信任 `Stop`，然后在目标项目中发送以下任一指令。
+
+| 目的 | 发给 Codex 的消息 |
+| --- | --- |
+| 开始记录 | 请调用 `ctx_history`，将 `action` 设为 `enable`。 |
+| 查看是否生效 | 请调用 `ctx_status`，检查 `history` 是否为 `true`，以及 `excerpts` 是否增加。 |
+| 停止记录，保留已有摘录 | 请调用 `ctx_history`，将 `action` 设为 `disable`。 |
+| 清空摘录并停止记录 | 请调用 `ctx_history`，将 `action` 设为 `purge`。保留手动保存的项目记忆。 |
+
+开启后，适配器仅截取每轮最后一条助手回答，保留最近 200 条去重摘录。它不会补录旧对话。关闭记录后，已有摘录仍可被搜索和召回。
+
+## 常见问题
+
+**终端的 `status` 和对话中的 `ctx_status` 有什么区别？**
+
+前者检查配置文件，后者通过 Codex 实际调用 MCP 服务。若终端显示已安装，但对话中找不到工具，请完全退出并重新打开 Codex，新建对话，确认安装器和客户端使用相同的 `CODEX_HOME`。
+
+**为什么同一个仓库有时查不到之前的记忆？**
+
+适配器按工作目录的真实绝对路径区分数据库。子目录、其他克隆、Git worktree 和改名后的目录会分别存储。先用 `ctx_status` 比较两次的 `project`。请打开具体项目目录，避免使用用户主目录或文件系统根目录。
+
+**为什么有些旧记录没有自动出现？**
+
+自动召回从最近 600 条记录中筛选，最多提供 5 条。项目规则和约束即使没有关键词匹配，也可能出现。可以用 `ctx_search` 按关键词查找更早的记录，或传入空查询列出记录，再用 `ctx_expand` 查看保存的内容。
+
+**记录存在哪里？**
+
+默认保存在 `~/.codex/magic-context/data/`。设置了 `CODEX_HOME` 时，数据位于该目录下的 `magic-context/data/`。同一系统用户可以读取这些明文 SQLite 文件。**召回的内容会进入模型上下文，请勿保存密码、令牌或其他敏感信息。** 删除本地记录不会清除已有对话或 Codex 原生记忆中的副本。
+
+## 升级与卸载
+
+升级时，从 [GitHub Releases](https://github.com/MingHubX/magic-context-codex/releases) 获取新版安装包，重新执行安装和注册命令，再重启 Codex 并检查 Hook 状态。
+
+通过 npm 安装的用户，请先移除 Codex 中的注册信息，再卸载命令行程序。
 
 ```sh
-bun install         # Install dependencies
-bun run build       # Build the plugin
-bun run typecheck   # Type-check without emitting
-bun test            # Run tests
-bun run lint        # Lint (Biome)
-bun run format      # Format (Biome)
+magic-context-codex uninstall
+npm uninstall -g magic-context-codex
 ```
 
-Dream execution requires a live OpenCode server (the dreamer creates ephemeral child sessions). Use `/ctx-dream` inside OpenCode for on-demand maintenance.
+从源码安装的用户，在仓库根目录运行 `python3 packages/codex-plugin/setup.py uninstall` 即可。卸载后请重启 Codex。**卸载会保留记忆数据库、运行文件快照和配置备份。**
 
----
+## 项目来源
 
-### Cache-bust sentinel
+本项目基于 [CortexKit / Magic Context v0.49.162](https://github.com/cortexkit/magic-context/tree/v0.49.162) 开发，沿用 [MIT 许可证](LICENSE)。Codex 适配器复用了上游的记忆分类、去重、排序和衰减算法，使用独立数据库。当前版本采用本地关键词检索，未接入上游的向量检索、Historian 或 Dreamer。
 
-`packages/plugin/scripts/cache-bust-sentinel.ts` audits recent OpenCode and Pi/OMP provider requests for cache busts that are not explained by Magic Context's fold, refresh, reduction, flush, force-band, or provider/system-prompt contracts. It joins each provider request to MC's nearest pass record from 30 seconds before through five seconds after the request from `transform_decisions`/`scheduler_history` in `context.db` and the rust-mode `mc_pass_trace`/decision mirror in `store.db`; requests without a matching pass are reported as `no_mc_pass_row`. It opens both databases, OpenCode's database, auth-plugin dumps, Pi/OMP JSONL, and `.pi/pi-llm-debugging`/served-array artifacts read-only. Its only local write is the high-water/dedup state file at `~/.local/share/cortexkit/magic-context/cache-bust-sentinel-state.json` (or the resolved `MAGIC_CONTEXT_STORAGE_DIR`).
-
-Run a single dry pass from the repository root; each new unaccounted bust window is printed as one JSON line:
-
-```sh
-bun packages/plugin/scripts/cache-bust-sentinel.ts --once
-```
-
-Omit `--once` for the built-in one-minute loop, or invoke `--once` from cron/launchd every 1–5 minutes. The template at `packages/plugin/scripts/launchd/com.cortexkit.magic-context.cache-bust-sentinel.plist` uses a five-minute cadence, enables `--send`, deliberately has `RunAtLoad=false`, and is not installed automatically. Replace its `__BUN_PATH__`, `__REPO_ROOT__`, and `__LOG_DIR__` placeholders before loading it. A cron equivalent is:
-
-```cron
-*/5 * * * * cd /path/to/magic-context && /path/to/bun packages/plugin/scripts/cache-bust-sentinel.ts --once --send >> /path/to/cache-bust-sentinel.jsonl 2>> /path/to/cache-bust-sentinel.log
-```
-
-`--send` switches from JSON-line dry-run output to the `prefrontal-core` module's `agent.deliver` subc operation. It sends a high-urgency registry peer message to `agent_b613e5cf2ee55b8c` from the rendered name `mc-cache-bust-sentinel` by default; the request also stamps the sender as session `health-sentinel-mc` on harness `magic-context`. Use `--wake-agent-id` or `--wake-from-agent` to select another target or rendered sender name. Delivered and queued dispositions are counted as accepted, while a repeated committed order for the same delivery id is counted as deduplicated; sender refusals are counted without retrying the delivery id, and malformed replies or idempotency conflicts fail the run. Use `--connection-file`, `--wake-module-id`, `--wake-agent-id`, `--wake-from-agent`, `--state-file`, `--db`, or `--rust-store` only when the corresponding runtime location is non-default.
-
-### Transform latency sentinel
-
-`packages/plugin/scripts/transform-latency-sentinel.ts` monitors OpenCode and Pi Magic Context logs and the dated `ck-mc` module log read-only. Every invocation consumes at most 4 MiB of **new bytes per file**; inode/size watermarks handle rotation and incomplete trailing lines are retried. Its only persistent write is `transform-latency-sentinel-state.json` in the Magic Context storage directory. Per-session alerts cover a p90 above 5 seconds over ten passes within ten minutes, any pass above 12 seconds, transport/module/state-sync timeouts, Rust park transitions, refusals, and sustained module-time climbs over at least twenty passes. Repeats of the same kind require a 50% severity increase or six hours. Alerts carry session ID, peer-roster name (when available, otherwise `session_projects` project identity), pass p50/p90/max, module and plugin medians, and load average. `loadSampledAt` records when load was sampled: historical replay cannot reconstruct historical machine load.
-
-Dry run without delivery: `bun packages/plugin/scripts/transform-latency-sentinel.ts --once`. For historical investigation use `--replay --since 2026-09-28T17:00:00Z --until 2026-09-28T18:15:00Z`; replay reads in 4 MiB chunks without writing a watermark or sending alerts. `--send` delivers one high-urgency peer message per invocation using `agent.deliver`. The five-minute launchd template at `packages/plugin/scripts/launchd/com.cortexkit.magic-context.transform-latency-sentinel.plist` uses `--once --send` and `RunAtLoad=false`; like the other sentinels it is not installed automatically. Replace `__BUN_PATH__`, `__REPO_ROOT__`, and `__LOG_DIR__` with the bun executable, repository root and log directory before bootstrapping it as a LaunchAgent. Use `--opencode-log`, `--pi-log`, `--module-log`, `--db`, `--peer-db`, `--state-file`, and `--connection-file` for non-default locations.
-
-### Dreamer and historian failure sentinel
-
-`packages/plugin/scripts/subagent-failure-sentinel.ts` reads completed `subagent_invocations` from `context.db` with a read-only SQLite connection and a three-second busy timeout. It treats `failed` and `timed_out` as failures; `empty` and `aborted` are separate counts. It reports a previously unseen (subagent, task, normalised error) class over seven days, a task with at least eight runs and a failure share of at least 25% over 24 hours, or a class whose count doubled against the preceding 24 hours. Errors have volatile IDs, numbers, durations, and paths folded into stable classes. Each five-minute run scans at most 501 new and 5,001 recent history rows (including boundary probes); incomplete history suppresses rules whose full window cannot be assessed. Its only local write is the watermark/dedup file `subagent-failure-sentinel-state.json` in the Magic Context storage directory. The watermark resumes by `(ended_at, id)`; a wake is suppressed for six hours unless its class count grows by 50%. It logs run start and summary, including rows examined and whether the scan was bounded. One wake per run lists each rule, task, class, class count, failure share, example error, newest session ID, and empty/aborted counts.
-
-A dry run uses `bun packages/plugin/scripts/subagent-failure-sentinel.ts --once`; use `--db` and `--state-file` to select a fixture database and state file. Without `--once` it loops every minute. The launchd template `packages/plugin/scripts/launchd/com.cortexkit.magic-context.subagent-failure-sentinel.plist` runs every five minutes with `--once --send`, `RunAtLoad=false`, and separate JSONL/stdout and stderr logs. `--send` uses the same high-urgency `prefrontal-core` `agent.deliver` peer message to the Magic Context head as the cache-bust sentinel. To install and activate it on macOS, run **from the repository root** (this does not happen automatically):
-
-```sh
-mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs/cortexkit"
-sed -e "s|__BUN_PATH__|$(command -v bun)|g" \
-    -e "s|__REPO_ROOT__|$(pwd -P)|g" \
-    -e "s|__LOG_DIR__|$HOME/Library/Logs/cortexkit|g" \
-    packages/plugin/scripts/launchd/com.cortexkit.magic-context.subagent-failure-sentinel.plist \
-    > "$HOME/Library/LaunchAgents/com.cortexkit.magic-context.subagent-failure-sentinel.plist"
-launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/com.cortexkit.magic-context.subagent-failure-sentinel.plist"
-```
-
----
-## Contributing
-
-Bug reports and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for the approved-issue and harness-coverage rules before starting.
-
----
-
-## License
-
-[MIT](LICENSE)
+[适配器说明与测试方法](packages/codex-plugin/README.md) · [MCP 工具与 Hook 实现](packages/codex-plugin/main.mjs) · [存储与召回实现](packages/codex-plugin/store.mjs)
