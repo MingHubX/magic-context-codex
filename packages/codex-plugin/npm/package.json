@@ -1,0 +1,20 @@
+{
+  "name": "magic-context-codex",
+  "version": "0.1.0",
+  "description": "Local project memory for Codex desktop and CLI with MCP tools, automatic recall and opt-in answer history.",
+  "license": "MIT",
+  "author": "MingHubX",
+  "homepage": "https://github.com/MingHubX/magic-context-codex#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MingHubX/magic-context-codex.git",
+    "directory": "packages/codex-plugin"
+  },
+  "keywords": ["codex", "mcp", "memory", "sqlite", "hooks"],
+  "type": "module",
+  "bin": { "magic-context-codex": "cli.mjs" },
+  "engines": { "node": ">=24.12.0" },
+  "os": ["darwin", "linux"],
+  "files": ["cli.mjs", "packages/"],
+  "publishConfig": { "access": "public", "registry": "https://registry.npmjs.org/" }
+}

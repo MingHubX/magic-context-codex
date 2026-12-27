@@ -8,6 +8,16 @@ This community fork adds local project memory to Codex desktop and CLI. Six MCP 
 
 Use macOS or Linux with Node.js 24.12+ and Python 3.11+. Review the [installer](packages/codex-plugin/setup.py) before running it.
 
+The [Codex release](https://github.com/MingHubX/magic-context-codex/releases/tag/codex-v0.1.0) includes a standalone npm tarball and SHA-256 checksum. To install that archive, download both files into an empty directory and run:
+
+```sh
+shasum -a 256 -c SHA256SUMS
+npm install -g ./magic-context-codex-0.1.0.tgz
+magic-context-codex install
+```
+
+To install from source:
+
 ```sh
 git clone --branch codex https://github.com/MingHubX/magic-context-codex.git
 cd magic-context-codex

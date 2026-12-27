@@ -2,6 +2,20 @@
 
 这个分支提供本地 MCP 服务和两个命令 Hook，适用于使用同一份用户配置的 Codex 桌面端与 CLI。保留原生压缩和原生记忆。无需 API Key、Bun、Cargo 或后台守护进程。
 
+## 快速安装
+
+适用于 macOS 和 Linux，需要 Node.js 24.12+、Python 3.11+ 和 Codex。可通过 `MAGIC_CONTEXT_PYTHON` 指定 Python 路径。建议先检查[适配器源码](https://github.com/MingHubX/magic-context-codex/tree/codex/packages/codex-plugin)。
+
+从 [GitHub Release](https://github.com/MingHubX/magic-context-codex/releases/tag/codex-v0.1.0) 下载 `magic-context-codex-0.1.0.tgz` 和 `SHA256SUMS`，在下载目录执行以下命令。
+
+```sh
+shasum -a 256 -c SHA256SUMS
+npm install -g ./magic-context-codex-0.1.0.tgz
+magic-context-codex install
+```
+
+安装 npm 包本身不会修改 Codex 配置。只有显式执行 `install` 才会注册工具和 Hook。卸载适配器可运行 `magic-context-codex uninstall`，全局安装的用户还可用 `npm uninstall -g magic-context-codex` 移除命令行程序。
+
 ## 已安装后如何使用
 
 1. 在桌面端的项目中打开新对话。若工具列表尚未更新，退出并重新打开桌面应用。
@@ -26,9 +40,9 @@
 - 数据默认位于 `~/.codex/magic-context/data/`，自定义 CODEX_HOME 时随之调整。SQLite 文件在本机以明文保存。分目录属于逻辑隔离，同一系统用户可以访问这些文件。
 - 默认只在显式调用保存工具时记录。自动召回会读取当前提示进行本地匹配，不保存提示词。每次从最新 600 条中选最多 5 条，项目规则和约束可能在无关键词命中时出现。返回片段会进入 Codex 模型上下文。自动召回只应作为参考。
 - 开启回答摘录后，Stop 仅处理最后的助手回答，保留最近 200 条去重摘录，每条最多 4000 个 UTF-16 代码单元。超过 10 万个代码单元的回答跳过。没有读取会话文件、旧聊天或工具输出。回答中仍可能包含引用的隐私信息，常见密钥过滤无法识别所有敏感内容。敏感项目请保持关闭。删除本地记录不清除已进入 Codex 对话或原生记忆的内容。
-- 在 [store.mjs](store.mjs) 中直接复用上游的 V2 分类、哈希去重、优先级比较和两遍预算衰减算法。衰减作用于可选回答摘录，P1–P4 用不同长度的原文截取，P5 只允许手动搜索。独立数据库不与 OpenCode/Pi 同步。未启用向量模型、Historian、Dreamer 或原生消息重写。
+- 在 [store.mjs](https://github.com/MingHubX/magic-context-codex/blob/codex/packages/codex-plugin/store.mjs) 中直接复用上游的 V2 分类、哈希去重、优先级比较和两遍预算衰减算法。衰减作用于可选回答摘录，P1–P4 用不同长度的原文截取，P5 只允许手动搜索。独立数据库不与 OpenCode/Pi 同步。未启用向量模型、Historian、Dreamer 或原生消息重写。
 
-## 安装、升级和卸载
+## 从源码安装、升级和卸载
 
 在仓库根目录运行。适用于 macOS/Linux，建议 Node.js 24.12+ 和 Python 3.11+。桌面端使用安装时解析到的 Node 绝对路径。
 

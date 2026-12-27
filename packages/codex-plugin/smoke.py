@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 SETUP = Path(__file__).resolve().with_name('setup.py')
 
 
-def exercise(root):
+def exercise(root, installer=None):
     home, a, b = [root / name for name in ('test home', '项目 A', '项目 B')]
     for p in (home, a, b):
         p.mkdir()
@@ -20,7 +20,8 @@ def exercise(root):
     config.write_bytes(original)
 
     def setup(action):
-        subprocess.run([sys.executable, str(SETUP), action, '--home', str(home)], check=True)
+        cmd = [str(installer)] if installer else [sys.executable, str(SETUP)]
+        subprocess.run([*cmd, action, '--home', str(home)], check=True)
 
     setup('install')
     snapshot = config.read_bytes()
@@ -102,4 +103,4 @@ def exercise(root):
 if __name__ == '__main__':
     signal.alarm(45)
     with TemporaryDirectory(prefix='magic-context-') as temp:
-        exercise(Path(temp).resolve())
+        exercise(Path(temp).resolve(), sys.argv[1] if len(sys.argv) > 1 else None)
