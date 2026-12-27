@@ -58,6 +58,8 @@ Magic Context 给它们补上这一部分。它是编码代理的**海马体**�
 
 ## 快速开始
 
+**本分支的 Codex 桌面端和 CLI** 使用[独立的 MCP 与 Hooks 适配器](../../packages/codex-plugin/README.md)，保留原生压缩。下方 npm 向导用于其他客户端。
+
 运行交互式安装向导。它会检测你的模型，配置所有内容，并处理兼容性。
 
 ```bash

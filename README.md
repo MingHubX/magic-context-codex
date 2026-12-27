@@ -1,3 +1,27 @@
+# Magic Context for Codex
+
+[中文安装与使用指南](packages/codex-plugin/README.md) · [Adapter source](packages/codex-plugin/) · [Upstream](https://github.com/cortexkit/magic-context)
+
+This community fork adds local project memory to Codex desktop and CLI. Six MCP tools let you save, search, inspect and delete records. A prompt hook recalls relevant records across sessions. Saving assistant excerpts is opt-in per working directory. Native Codex compaction stays enabled.
+
+## Install the Codex adapter
+
+Use macOS or Linux with Node.js 24.12+ and Python 3.11+. Review the [installer](packages/codex-plugin/setup.py) before running it.
+
+```sh
+git clone --branch codex https://github.com/MingHubX/magic-context-codex.git
+cd magic-context-codex
+python3 packages/codex-plugin/setup.py install
+```
+
+Restart Codex, review the **UserPromptSubmit** hook under **Settings → Hooks** or `/hooks`, then ask Codex to run `ctx_status`. For optional assistant excerpts, also review **Stop** and enable `ctx_history` in that project. SQLite records are local and unencrypted. Recalled text enters the model context.
+
+Uninstall with `python3 packages/codex-plugin/setup.py uninstall`. The installer retains backups and data. See the [guide](packages/codex-plugin/README.md) for tests, limits and data cleanup.
+
+This adapter is based on upstream v0.49.162 under the [MIT license](LICENSE). The original README below describes other clients. Its npm installer, badges and release links refer to upstream.
+
+---
+
 **English** · [简体中文](docs/i18n/README.zh-CN.md) · [繁體中文](docs/i18n/README.zh-TW.md) · [한국어](docs/i18n/README.ko.md) · [Deutsch](docs/i18n/README.de.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Italiano](docs/i18n/README.it.md) · [Dansk](docs/i18n/README.da.md) · [日本語](docs/i18n/README.ja.md) · [Polski](docs/i18n/README.pl.md) · [Русский](docs/i18n/README.ru.md) · [Bosanski](docs/i18n/README.bs.md) · [العربية](docs/i18n/README.ar.md) · [فارسی](docs/i18n/README.fa.md) · [Norsk](docs/i18n/README.nb.md) · [Português (Brasil)](docs/i18n/README.pt-BR.md) · [ไทย](docs/i18n/README.th.md) · [Türkçe](docs/i18n/README.tr.md) · [Українська](docs/i18n/README.uk.md) · [বাংলা](docs/i18n/README.bn.md) · [Ελληνικά](docs/i18n/README.el.md) · [Tiếng Việt](docs/i18n/README.vi.md)
 
 <h1 align="center">Magic Context</h1>
@@ -55,6 +79,8 @@ Run one session per project and keep it going for weeks, months, or years. It re
 ---
 
 ## Quick start
+
+**Codex desktop and CLI in this fork** — See the [local MCP and hooks adapter](packages/codex-plugin/README.md) (Chinese). It keeps native compaction enabled and uses a separate installer.
 
 ```bash
 npx @cortexkit/magic-context@latest setup
